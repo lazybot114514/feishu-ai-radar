@@ -1,0 +1,35 @@
+name: Feishu AI Radar
+
+on:
+  schedule:
+    # 北京时间每天 08:00 (UTC 00:00) 自动推送（无需开机、无需梯子）
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run Feishu AI Radar
+        env:
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: node radar.mjs
+      - name: Save Dedup History
+        run: |
+          if [ -f data/sent_history.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -f data/sent_history.json
+            git diff --cached --quiet || (git commit -m "chore: update radar history" && git push)
+          fi
